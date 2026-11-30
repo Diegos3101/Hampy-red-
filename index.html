@@ -332,25 +332,25 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div class="live-tag">
             <div class="live-dot"></div>
-            <span>CONTADOR EN VIVO • REDISTRIBUCIÓN FARMACÉUTICA INSTITUCIONAL PERÚ</span>
+            <span>PILOTO HAMPI RED • DATOS SIMULADOS DE DEMOSTRACIÓN</span>
           </div>
           <span style="font-size:0.75rem; color:#94a3b8;">Monitoreo regulatorio continuo • DIGEMID / MINSA</span>
         </div>
         <div class="counter-grid">
           <div>
-            <div class="counter-val" id="cnt-empresas">348</div>
+            <div class="counter-val" id="cnt-empresas">12</div>
             <div class="counter-label">Establecimientos Farmacéuticos Aliados</div>
           </div>
           <div>
-            <div class="counter-val val-red" id="cnt-meds">48,250</div>
+            <div class="counter-val val-red" id="cnt-meds">1,850</div>
             <div class="counter-label">Unidades de Medicamentos Redistribuidas</div>
           </div>
           <div>
-            <div class="counter-val" id="cnt-postas">142</div>
+            <div class="counter-val" id="cnt-postas">6</div>
             <div class="counter-label">Postas y Centros Rurales Abastecidos</div>
           </div>
           <div>
-            <div class="counter-val val-red" id="cnt-sponsors">28</div>
+            <div class="counter-val val-red" id="cnt-sponsors">3</div>
             <div class="counter-label">Patrocinadores y Operadores BPDT</div>
           </div>
         </div>
@@ -1068,14 +1068,14 @@
 
     var currentSession = demoProfiles.donante;
     var selectedDemoRole = "donante";
-    var liveEmpresasCount = 348;
+    var liveEmpresasCount = 12;
 
     // --- INVENTARIO DE LOTES (EXCLUSIVAMENTE EMPRESAS) ---
     var inventory = [
-      { id: 1, med: "Paracetamol 500 mg", qty: 1000, lot: "P12345", exp: "2026-12-30", donor: "Farmacia Salud Total S.A.C.", ruc: "20491820199", rs: "EE-01942", location: "Lima, Lima", status: "verde", temp: "ambiente" },
-      { id: 2, med: "Amoxicilina 500 mg", qty: 500, lot: "A5876", exp: "2026-09-15", donor: "Clínica San Gabriel S.A.", ruc: "20100482910", rs: "EN-03481", location: "Huancayo, Junín", status: "amarillo", temp: "ambiente" },
-      { id: 3, med: "Metformina 850 mg", qty: 200, lot: "M5432", exp: "2027-01-20", donor: "Laboratorios Unidos S.A.", ruc: "20392817291", rs: "EE-09941", location: "Lima, Lima", status: "verde", temp: "ambiente" },
-      { id: 4, med: "Omeprazol 20 mg", qty: 300, lot: "O1122", exp: "2026-11-10", donor: "Droguería Andina S.A.C.", ruc: "20549182311", rs: "EE-08812", location: "Lima, Lima", status: "verde", temp: "ambiente" }
+      { id: 1, med: "Paracetamol 500 mg", qty: 1000, lot: "P12345", exp: "2027-06-30", donor: "Farmacia Salud Total S.A.C.", ruc: "20491820199", rs: "EE-01942", location: "Lima, Lima", status: "verde", temp: "ambiente", afinidad: 96 },
+      { id: 2, med: "Amoxicilina 500 mg", qty: 500, lot: "A5876", exp: "2027-03-31", donor: "Clínica San Gabriel S.A.", ruc: "20100482910", rs: "EN-03481", location: "Huancayo, Junín", status: "amarillo", temp: "ambiente", afinidad: 88 },
+      { id: 3, med: "Metformina 850 mg", qty: 200, lot: "M5432", exp: "2027-08-15", donor: "Laboratorios Unidos S.A.", ruc: "20392817291", rs: "EE-09941", location: "Lima, Lima", status: "verde", temp: "ambiente", afinidad: 91 },
+      { id: 4, med: "Omeprazol 20 mg", qty: 300, lot: "O1122", exp: "2027-09-30", donor: "Droguería Andina S.A.C.", ruc: "20549182311", rs: "EE-08812", location: "Lima, Lima", status: "verde", temp: "ambiente", afinidad: 84 }
     ];
 
     // --- NECESIDADES PUBLICADAS POR POSTAS RURALES ---
@@ -1409,6 +1409,11 @@
       }
     }
 
+    // Días que faltan para el vencimiento de un lote
+    function diasParaVencer(dateStr) {
+      return Math.ceil((new Date(dateStr) - new Date()) / (1000 * 60 * 60 * 24));
+    }
+
     // --- MOTOR DE MATCHING MULTICRITERIO (PB-05) ---
     function renderMatches() {
       var list = document.getElementById("matching-list");
@@ -1416,8 +1421,8 @@
       list.innerHTML = "";
 
       var eligibleLots = inventory.filter(function(item) {
-        return item.status === "verde"; // Solo lotes verdes son aptos para matching
-      });
+        return item.status === "verde" && diasParaVencer(item.exp) >= 60; // Solo lotes verdes y con 60 días o más de vigencia
+      }).sort(function(a, b) { return (b.afinidad || 0) - (a.afinidad || 0); });
 
       if (eligibleLots.length === 0) {
         list.innerHTML = "<div class='alert-box alert-warning'>No hay lotes con dictamen VERDE disponibles actualmente. Los lotes deben ser validados por el Químico Farmacéutico antes de ser sugeridos.</div>";
@@ -1439,8 +1444,8 @@
           "</p>" +
           "<div style='display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;'>" +
             "<span class='badge badge-blue'>Principio Activo: 100% Match</span>" +
-            "<span class='badge badge-verde'>Vence: " + item.exp + " (&gt;60 días)</span>" +
-            "<span class='badge badge-verde'>98% Afinidad Logística Rural</span>" +
+            "<span class='badge badge-verde'>Vence: " + item.exp + " (" + diasParaVencer(item.exp) + " días)</span>" +
+            "<span class='badge badge-verde'>" + (item.afinidad || 80) + "% Afinidad Logística Rural</span>" +
           "</div>" +
         "</div>" +
         "<div style='display:flex; gap:8px;'>" +
@@ -1486,7 +1491,7 @@
       document.getElementById("val-med").innerText = med;
       document.getElementById("val-donor").innerText = "Donante: " + donor + " | Lote: " + lot;
       document.getElementById("val-rs").innerText = rs || "EE-04921";
-      document.getElementById("val-exp").innerText = exp || "2026-12-30";
+      document.getElementById("val-exp").innerText = exp || "2027-06-30";
       document.getElementById("val-qty").innerText = qty ? (qty.toLocaleString() + " uds") : "500 uds";
       showView("v-validacion");
     }
